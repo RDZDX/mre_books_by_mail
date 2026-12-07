@@ -1,43 +1,45 @@
 # MRE BooksByMail
 
 A MediaTek MRE 3.0 / VXP email attachment receiver inspired by
-[mcastillof/BooksByMail](https://github.com/mcastillof/BooksByMail), using
-[RDZDX/mre_email_send](https://github.com/RDZDX/mre_email_send) for MRE socket/TLS
-patterns and [RDZDX/mre_notes](https://github.com/RDZDX/mre_notes) for keypad GUI,
-file-browser, and lifecycle patterns. The Nokia 216 `nokia216-new-life` sample is
-also a reference for the animated indeterminate progress bar and timer-driven UI refresh.
+[mcastillof/BooksByMail](https://github.com/mcastillof/BooksByMail). Its keypad UI
+and animated progress bar follow [mre_notes](https://github.com/RDZDX/mre_notes)
+and [nokia216-new-life](https://github.com/mduomarco-sketch/nokia216-new-life).
 
-## Current features
+## Secure IMAPS transport scaffold
 
-- MRE keypad/file-browser interface.
-- `E:\BooksByMail` or system-drive fallback directory.
-- Ebook-list filtering for `.mobi`, `.epub`, `.pdf`, `.azw`, and `.azw3`.
-- A timer-driven animated progress bar for indeterminate work, and a determinate
-  bar when total and completed bytes are known.
-- Transport-independent IMAP login/select/search scaffold.
+`main/imap_tls_transport.cpp` now provides:
 
-## Security and implementation status
+- default data-account selection with the Nokia MRE fallback APN;
+- asynchronous DNS and TCP connect using the selected APN;
+- bounded timeout handling for DNS, connect, reads, and writes;
+- BearSSL implicit TLS on port 993, with the original hostname used for both
+  SNI and certificate hostname verification;
+- trust-anchor input supplied by the caller, with certificate-chain validation
+  enabled and no insecure verification bypass;
+- TLS handshake and certificate validation before returning a usable IMAP stream.
 
-The progress UI is ready to be updated by the future network worker through
-`progress_begin()`, `progress_update()`, and `progress_end()` in
-`main/mre_books_by_mail.cpp`. The current Fetch action intentionally reports that
-the IMAP/TLS adapter is not connected; it does not simulate a download.
+The IMAP greeting byte is retained after TLS handshake and delivered to the
+line reader. The IMAP command layer must read and validate the greeting before
+sending `LOGIN` (this sequencing is still a follow-up integration task).
 
-The network implementation must use IMAP over implicit TLS (port 993) and verify
-both certificate chain and hostname. Do not copy the certificate-verification-
-disabled TLS callback from an SMTP sample. Keep real credentials out of source control.
+## Required integration inputs
 
-Still to implement:
+The adapter intentionally takes the server trust anchors as an argument so the
+application can use a maintained CA bundle and policy. Vendor BearSSL's headers
+and implementation with the project, then set `BEARSSL_INCLUDE_DIR` to the
+folder containing `bearssl.h`. The MRE port must also link its BearSSL
+implementation and provide BearSSL's `br_mre_get_entropy()` hook. Timer ticks,
+IMEI, and saved hashes are not a cryptographically secure entropy source by
+themselves; do not ship verified TLS credentials until a suitable entropy source
+is available for the target device.
 
-1. Certificate-verified BearSSL IMAPS socket adapter, default-APN setup, and timeout handling.
-2. Runtime account settings UI/storage.
-3. IMAP `FETCH` with bounded literal reads.
-4. MIME attachment extraction and transfer decoding.
-5. Safe ebook filename handling and streamed device-storage writes.
+Set `MRE_SDK`, `TinyMRESDK`, and `BEARSSL_INCLUDE_DIR` for the CMake build. Build
+on the target MRE toolchain and test with valid/invalid certificates, hostname
+mismatch, unavailable APN, DNS timeout, socket timeout, and server disconnect.
 
-## Build
+## Not yet implemented
 
-This project uses CMake and the helper macros from the MRE CMake sample. Set
-`MRE_SDK` and `TinyMRESDK`, then configure with the ARM toolchain file and build
-the `main_vxp` target. A VXP build requires the MRE SDK, MRE helper scripts, and
-`PackApp` utility; those binaries are not included here.
+- Runtime configuration UI and credential storage.
+- Full IMAP `FETCH` literal handling, MIME parsing, attachment decoding, and
+  safe ebook file writes.
+- Production entropy integration and a checked-in maintained CA bundle.

@@ -3,6 +3,7 @@ set(TARGET_NAME "main")
 set(SOURCES
     mre_books_by_mail.cpp
     imap_client.cpp
+    imap_tls_transport.cpp
 )
 
 add_exec_vxp(${TARGET_NAME}
@@ -12,6 +13,11 @@ add_exec_vxp(${TARGET_NAME}
     BACKGROUND ${BACKGROUND}
     API "${API}"
     RAM "${RAM}"
+)
+
+target_include_directories(${TARGET_NAME}
+    PRIVATE
+        "${BEARSSL_INCLUDE_DIR}"
 )
 
 target_link_libraries(${TARGET_NAME} mreapi)
