@@ -1,28 +1,37 @@
-# MRE BooksByMail (starter)
+# MRE BooksByMail
 
-An MRE 3.0 / VXP porting project for receiving ebook attachments over IMAP, inspired by [mcastillof/BooksByMail](https://github.com/mcastillof/BooksByMail) and using [RDZDX/mre_email_send](https://github.com/RDZDX/mre_email_send) as an MRE networking/TLS reference.
+A MediaTek MRE 3.0 / VXP email attachment receiver inspired by
+[mcastillof/BooksByMail](https://github.com/mcastillof/BooksByMail), using
+[RDZDX/mre_email_send](https://github.com/RDZDX/mre_email_send) for MRE socket/TLS
+patterns and [RDZDX/mre_notes](https://github.com/RDZDX/mre_notes) for keypad GUI,
+file-browser, and lifecycle patterns.
 
-## Current status
+## Features implemented
 
-This commit adds a small, transport-independent IMAP command layer. It can log in, select `INBOX`, and search for unread message IDs. It is **not yet a complete VXP app**: it does not yet establish TLS, fetch messages, parse MIME, decode attachments, or save ebook files.
+- MRE keypad/file-browser interface.
+- `E:\BooksByMail` or system-drive fallback directory.
+- Ebook-list filtering for `.mobi`, `.epub`, `.pdf`, `.azw`, and `.azw3`.
+- Left softkey opens Options; OK refreshes; right softkey exits.
+- Transport-independent IMAP login/select/search scaffold.
 
-## Security and transport requirements
+## Security status
 
-- Use IMAP over implicit TLS, normally port 993. Never send IMAP credentials over a plaintext socket.
-- The TLS adapter must validate the server certificate and hostname. Do not copy the certificate-verification-disabled SMTP example as-is for a credential-bearing IMAP client.
-- Keep real credentials out of source control. The config values are supplied by the caller at runtime.
-- The transport adapter must provide bounded, timeout-aware `read_line`, `read_exact`, and `write_all` operations.
+The repository does not contain credentials or accept them from source code.
+The network implementation must use certificate-verifying IMAP-over-TLS on port
+993. Do not reuse the deliberately insecure certificate callback from an SMTP
+send-only example for this credential-bearing application.
 
-## Integrate with the MRE sample
+## Still to implement
 
-Create an `ImapStream` adapter around the connected BearSSL stream from `mre_email_send`, then call `imap_login`, `imap_select_inbox`, and `imap_search_unseen`. The MRE UI and socket/TLS lifecycle should follow the sample's MRE 3.0 callbacks and build setup. The TLS adapter and certificate trust configuration are intentionally not fabricated here because they depend on the target SDK/build's BearSSL configuration.
+1. Certificate-verified BearSSL socket adapter for IMAPS.
+2. Runtime account configuration UI/storage.
+3. IMAP `FETCH` handling with literal byte limits.
+4. MIME multipart attachment extraction and base64/quoted-printable decoding.
+5. Filename sanitization and streamed file writes.
+6. Optional GPG/OpenPGP decryption using a supported MRE crypto implementation.
 
-## Next implementation steps
+## Build
 
-1. Add certificate-verified IMAPS connection and MRE UI/configuration.
-2. Fetch matching RFC822 messages while correctly consuming IMAP literals.
-3. Parse MIME multipart bodies and decode base64/quoted-printable attachment data.
-4. Allowlist ebook extensions, sanitize filenames, and write files to device storage.
-5. Add optional encrypted attachment support only after selecting a compatible crypto implementation.
-
-Build and test on the target MRE SDK/device; the protocol module itself has no MRE SDK dependency.
+Set `MRE_SDK` and `TinyMRESDK`, then configure the project with the same CMake
+preset/toolchain pattern used by `mre_notes`. No real `.vxp` build is possible
+until the missing SDK directory and MRE utility CMake file are provided.
