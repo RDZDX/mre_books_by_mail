@@ -4,34 +4,40 @@ A MediaTek MRE 3.0 / VXP email attachment receiver inspired by
 [mcastillof/BooksByMail](https://github.com/mcastillof/BooksByMail), using
 [RDZDX/mre_email_send](https://github.com/RDZDX/mre_email_send) for MRE socket/TLS
 patterns and [RDZDX/mre_notes](https://github.com/RDZDX/mre_notes) for keypad GUI,
-file-browser, and lifecycle patterns.
+file-browser, and lifecycle patterns. The Nokia 216 `nokia216-new-life` sample is
+also a reference for the animated indeterminate progress bar and timer-driven UI refresh.
 
-## Features implemented
+## Current features
 
 - MRE keypad/file-browser interface.
 - `E:\BooksByMail` or system-drive fallback directory.
 - Ebook-list filtering for `.mobi`, `.epub`, `.pdf`, `.azw`, and `.azw3`.
-- Left softkey opens Options; OK refreshes; right softkey exits.
+- A timer-driven animated progress bar for indeterminate work, and a determinate
+  bar when total and completed bytes are known.
 - Transport-independent IMAP login/select/search scaffold.
 
-## Security status
+## Security and implementation status
 
-The repository does not contain credentials or accept them from source code.
-The network implementation must use certificate-verifying IMAP-over-TLS on port
-993. Do not reuse the deliberately insecure certificate callback from an SMTP
-send-only example for this credential-bearing application.
+The progress UI is ready to be updated by the future network worker through
+`progress_begin()`, `progress_update()`, and `progress_end()` in
+`main/mre_books_by_mail.cpp`. The current Fetch action intentionally reports that
+the IMAP/TLS adapter is not connected; it does not simulate a download.
 
-## Still to implement
+The network implementation must use IMAP over implicit TLS (port 993) and verify
+both certificate chain and hostname. Do not copy the certificate-verification-
+disabled TLS callback from an SMTP sample. Keep real credentials out of source control.
 
-1. Certificate-verified BearSSL socket adapter for IMAPS.
-2. Runtime account configuration UI/storage.
-3. IMAP `FETCH` handling with literal byte limits.
-4. MIME multipart attachment extraction and base64/quoted-printable decoding.
-5. Filename sanitization and streamed file writes.
-6. Optional GPG/OpenPGP decryption using a supported MRE crypto implementation.
+Still to implement:
+
+1. Certificate-verified BearSSL IMAPS socket adapter, default-APN setup, and timeout handling.
+2. Runtime account settings UI/storage.
+3. IMAP `FETCH` with bounded literal reads.
+4. MIME attachment extraction and transfer decoding.
+5. Safe ebook filename handling and streamed device-storage writes.
 
 ## Build
 
-Set `MRE_SDK` and `TinyMRESDK`, then configure the project with the same CMake
-preset/toolchain pattern used by `mre_notes`. No real `.vxp` build is possible
-until the missing SDK directory and MRE utility CMake file are provided.
+This project uses CMake and the helper macros from the MRE CMake sample. Set
+`MRE_SDK` and `TinyMRESDK`, then configure with the ARM toolchain file and build
+the `main_vxp` target. A VXP build requires the MRE SDK, MRE helper scripts, and
+`PackApp` utility; those binaries are not included here.
