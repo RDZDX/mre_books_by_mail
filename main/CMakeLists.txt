@@ -4,6 +4,7 @@ set(SOURCES
     mre_books_by_mail.cpp
     imap_client.cpp
     imap_tls_transport.cpp
+    imap_fetch.cpp
 )
 
 add_exec_vxp(${TARGET_NAME}

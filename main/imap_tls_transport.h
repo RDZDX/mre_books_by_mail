@@ -13,7 +13,6 @@ extern "C" {
 #define IMAP_TLS_TIMEOUT_MS 45000
 #define IMAP_TLS_PORT 993
 
-/* One active transport per app instance (MRE socket callbacks are global). */
 typedef struct ImapTlsTransport {
     VMINT socket;
     VMINT deadline;
@@ -27,12 +26,6 @@ typedef struct ImapTlsTransport {
     char error[128];
 } ImapTlsTransport;
 
-/*
- * Connect to IMAPS and complete TLS verification before returning success.
- * `trust_anchors` must be a maintained CA bundle; host is used for SNI and
- * certificate hostname verification. Call from the app's network coroutine,
- * where thread_next() can yield while MRE callbacks run.
- */
 int imap_tls_open(ImapTlsTransport *transport, const char *host,
                   const br_x509_trust_anchor *trust_anchors,
                   size_t trust_anchor_count, ImapStream *stream);

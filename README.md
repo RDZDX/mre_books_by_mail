@@ -1,45 +1,44 @@
 # MRE BooksByMail
 
-A MediaTek MRE 3.0 / VXP email attachment receiver inspired by
-[mcastillof/BooksByMail](https://github.com/mcastillof/BooksByMail). Its keypad UI
-and animated progress bar follow [mre_notes](https://github.com/RDZDX/mre_notes)
-and [nokia216-new-life](https://github.com/mduomarco-sketch/nokia216-new-life).
+A MediaTek MRE 3.0 / VXP project inspired by [mcastillof/BooksByMail](https://github.com/mcastillof/BooksByMail).
 
-## Secure IMAPS transport scaffold
+The IMAP download layer now includes bounded `FETCH BODY.PEEK[]` literal reads,
+MIME header parsing, top-level multipart extraction, base64 and quoted-printable
+transfer decoding, ebook extension allowlisting, strict filename sanitization,
+and write-to-temporary-file followed by commit and rename.
 
-`main/imap_tls_transport.cpp` now provides:
+## Current supported mail format
 
-- default data-account selection with the Nokia MRE fallback APN;
-- asynchronous DNS and TCP connect using the selected APN;
-- bounded timeout handling for DNS, connect, reads, and writes;
-- BearSSL implicit TLS on port 993, with the original hostname used for both
-  SNI and certificate hostname verification;
-- trust-anchor input supplied by the caller, with certificate-chain validation
-  enabled and no insecure verification bypass;
-- TLS handshake and certificate validation before returning a usable IMAP stream.
+- IMAP sequence-number `FETCH` of the complete message literal.
+- Single-part or top-level multipart message bodies.
+- Direct attachment parts named with `Content-Disposition: attachment; filename=...`
+  or `Content-Type` `name=...` parameters.
+- `.mobi`, `.epub`, `.pdf`, `.azw`, and `.azw3` attachments.
+- Base64, quoted-printable, and identity transfer encodings.
+- Strict caps: 16 MiB per full message, 8 MiB per attachment, fixed MIME line/header
+  sizes, and 64 top-level parts.
+- Unsafe names and unsupported attachments are ignored; partial output files are
+  removed on errors. Existing files are preserved by choosing a numbered name.
 
-The IMAP greeting byte is retained after TLS handshake and delivered to the
-line reader. The IMAP command layer must read and validate the greeting before
-sending `LOGIN` (this sequencing is still a follow-up integration task).
+This is deliberately a constrained MIME profile, not a complete RFC 2045/2046/2231
+implementation. Nested multipart bodies, RFC 2231 extended filenames, encoded-word
+filenames, encrypted `.gpg` content, and malformed/non-CRLF mail are not supported.
 
-## Required integration inputs
+## API integration
 
-The adapter intentionally takes the server trust anchors as an argument so the
-application can use a maintained CA bundle and policy. Vendor BearSSL's headers
-and implementation with the project, then set `BEARSSL_INCLUDE_DIR` to the
-folder containing `bearssl.h`. The MRE port must also link its BearSSL
-implementation and provide BearSSL's `br_mre_get_entropy()` hook. Timer ticks,
-IMEI, and saved hashes are not a cryptographically secure entropy source by
-themselves; do not ship verified TLS credentials until a suitable entropy source
-is available for the target device.
+The caller must first read and validate the IMAP greeting, log in, select INBOX,
+search for unread sequence numbers, then call
+`imap_fetch_ebook_attachments(stream, sequence, folder)` for each selected message.
+The IMAP transport must provide `read_exact` in addition to line reads. The TLS
+adapter implements it, preserving the initial greeting byte and enforcing read
+timeouts. Call these blocking protocol functions from the network coroutine so
+MRE callbacks continue to run.
 
-Set `MRE_SDK`, `TinyMRESDK`, and `BEARSSL_INCLUDE_DIR` for the CMake build. Build
-on the target MRE toolchain and test with valid/invalid certificates, hostname
-mismatch, unavailable APN, DNS timeout, socket timeout, and server disconnect.
+## Safety and verification
 
-## Not yet implemented
-
-- Runtime configuration UI and credential storage.
-- Full IMAP `FETCH` literal handling, MIME parsing, attachment decoding, and
-  safe ebook file writes.
-- Production entropy integration and a checked-in maintained CA bundle.
+Do not connect to IMAP without verified TLS. Supply a maintained CA bundle to
+BearSSL, use the actual IMAP hostname for SNI/hostname verification, and keep the
+phone clock valid. The platform-specific file API and MIME logic require build and
+device tests against the target MRE SDK. Test malformed literals, truncated data,
+invalid base64/QP, boundary-like payload lines, path traversal filenames, name
+collisions, write/commit/rename failures, maximum sizes, and server disconnects.
