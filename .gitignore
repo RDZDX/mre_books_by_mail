@@ -1,9 +1,0 @@
-# Build outputs
-/build/
-*.vxp
-
-# Local credentials
-main/config.h
-*.pem
-*.crt
-*.key
