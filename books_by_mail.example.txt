@@ -1,0 +1,7 @@
+[imap]
+host="imap.example.com"
+port="993"
+username="your-account@example.com"
+password="YOUR_APP_PASSWORD"
+max_age_days="30"
+extensions=".mobi,.epub,.pdf,.azw,.azw3"

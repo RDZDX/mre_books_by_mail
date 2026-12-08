@@ -5,6 +5,7 @@ set(SOURCES
     imap_client.cpp
     imap_tls_transport.cpp
     imap_fetch.cpp
+    books_config.cpp
 )
 
 add_exec_vxp(${TARGET_NAME}
