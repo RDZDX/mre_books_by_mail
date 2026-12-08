@@ -7,6 +7,7 @@
 
 #include "vmstdlib.h"
 #include "vmsys.h"
+#include "vmchset.h"
 
 #define CONFIG_FILE_MAX 4096
 #define CONFIG_LINE_MAX 256
