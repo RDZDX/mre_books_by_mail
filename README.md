@@ -4,7 +4,9 @@ MRE 3.0 / VXP app scaffold inspired by [BooksByMail](https://github.com/mcastill
 
 ## Runtime configuration
 
-At startup the app derives a `.txt` config filename from its executable name (for example `E:\Apps\mre_books_by_mail.vxp` uses `E:\Apps\mre_books_by_mail.txt`). If that file does not exist, it creates a template there. Copy/edit the example [books_by_mail.example.txt](books_by_mail.example.txt) and set the IMAP host, port, account username/password, age limit, and accepted ebook extensions.
+Press **Fetch** (OK) or choose **Options → Fetch mail**. `fetch_mail()` now calls `books_config_load_or_create()` and reports whether it loaded an existing configuration, created a starter template, or encountered a configuration error. The generated filename is based on the VXP executable name, typically `mre_books_by_mail.txt` beside the app.
+
+Example format (`books_by_mail.example.txt`):
 
 ```ini
 [imap]
@@ -16,19 +18,12 @@ max_age_days="30"
 extensions=".mobi,.epub,.pdf,.azw,.azw3"
 ```
 
-The config is plain text and the password is not encrypted. Use a provider app-password, keep the phone/storage protected, and never commit real credentials. The example contains placeholders only.
+The password is stored as **plain text**. Use a provider app-password, protect access to the phone/storage, and never commit real credentials. `.gitignore` excludes the generated runtime filename; only the placeholder example is tracked.
 
-The parser applies strict bounds and validates hostname syntax, port, username/password control characters, and extension characters. The settings are loaded into memory on startup. The current UI reports whether the template was created or a config was loaded; the end-to-end IMAP fetch worker still needs to consume these settings.
+The parser applies size limits and validates hostname syntax, port, username/password control characters, and extension characters. The loaded settings are held in `g_config` for the network worker.
 
-## Current implementation
+## Important status
 
-- MRE keypad file browser and timer-driven progress bar.
-- Secure IMAPS transport scaffold with BearSSL hostname/certificate verification, default APN, and timeouts.
-- Bounded IMAP FETCH literal reader, constrained MIME parsing, base64/quoted-printable decoding, ebook extension allowlist, and temporary-file output.
-- CMake build layout.
+This update wires the Fetch action to configuration loading only. A successful load currently reports that the IMAP worker is not connected; it does not claim that mail has been fetched. The next step is to pass `g_config` into the verified-IMAPS login/search/FETCH worker.
 
-The MIME implementation supports single-part messages and top-level multipart attachments only. Nested multipart, RFC 2231 filenames, encoded-word filenames, and `.gpg` decryption are not supported.
-
-## Build and security
-
-Provide the target MRE SDK, MRE CMake helper scripts, BearSSL headers/implementation, a maintained CA bundle, and a suitable entropy source. Do not disable certificate validation or use placeholder trust anchors in production. Test against a real device/SDK, including malformed MIME, invalid certificates, timeouts, path traversal filenames, write failures, and oversized literals.
+The project also contains secure IMAPS transport and a bounded MIME attachment pipeline, but those pieces are not yet invoked by the GUI. Provide the MRE SDK, CMake helpers, BearSSL, maintained CA trust anchors, and a suitable entropy source for a complete device build.

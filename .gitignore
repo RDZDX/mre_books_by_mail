@@ -1,6 +1,4 @@
-# Build outputs
-/build/
-*.vxp
-
-# Device config may contain an account password
+# Runtime config
+# The phone creates this file beside the VXP on first Fetch.
+# This file may contain a plaintext password; do not commit real credentials.
 mre_books_by_mail.txt
